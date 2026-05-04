@@ -9,9 +9,7 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        if (Auth::check()) {
-            return redirect()->route('swiftmail');
-        }
+        if (Auth::check()) return redirect()->route('swiftmail');
         return view('login');
     }
 
@@ -22,23 +20,13 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        // Email harus sama dengan MAIL_FROM_ADDRESS di .env
-        $allowedEmail = config('mail.from.address');
-
-        if ($request->email !== $allowedEmail) {
-            return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Email tidak diizinkan untuk mengakses SwiftMail.']);
-        }
-
         if (Auth::attempt(['email' => $request->email, 'password' => $request->password], true)) {
             $request->session()->regenerate();
             return redirect()->intended(route('swiftmail'))
                 ->with('login_success', 'Login berhasil! Selamat datang di SwiftMail.');
         }
 
-        return back()
-            ->withInput($request->only('email'))
+        return back()->withInput($request->only('email'))
             ->withErrors(['email' => 'Email atau password salah.']);
     }
 

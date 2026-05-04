@@ -31,13 +31,29 @@
       border-radius: 6px; padding: 11px 14px; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     }
     input:focus { border-color: var(--blue-accent); box-shadow: 0 0 0 3px var(--blue-hint); }
+    input.input-error { border-color: var(--accent) !important; box-shadow: 0 0 0 3px #fde8e8 !important; }
 
     .btn-login { width: 100%; padding: 13px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; border: none; border-radius: 6px; background: var(--accent); color: var(--white); cursor: pointer; transition: all .2s; margin-top: 8px; }
     .btn-login:hover { background: #c94444; }
     .btn-login:active { transform: scale(.98); }
 
-    .error-box { background: var(--accent-light); border: 1px solid #f5c0c0; border-radius: 6px; padding: 10px 14px; font-size: 13px; color: var(--accent); margin-bottom: 18px; }
+    /* Notif bar error */
+    .error-box {
+      display: none; align-items: center; gap: 10px;
+      background: var(--accent-light); border: 1px solid #f5c0c0;
+      border-radius: 6px; padding: 11px 14px;
+      font-size: 13px; color: var(--accent);
+      margin-bottom: 18px;
+      animation: slideDown .2s ease;
+    }
+    .error-box.show { display: flex; }
+    .error-icon { font-size: 15px; flex-shrink: 0; }
+    @keyframes slideDown { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+
     .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+    .swal-toast-login { font-family: 'DM Sans', sans-serif !important; border-radius: 10px !important; font-size: 13px !important; }
+    .swal-toast-login .swal2-title { font-size: 14px !important; font-weight: 600 !important; }
+    .swal-toast-login .swal2-html-container { font-size: 12px !important; margin: 0 !important; }
   </style>
 </head>
 <body>
@@ -47,22 +63,27 @@
     <div class="brand-sub">Email Marketing</div>
   </div>
 
-  @if(session('error'))
-    <div class="error-box">{{ session('error') }}</div>
-  @endif
-  @if($errors->any())
-    <div class="error-box">{{ $errors->first() }}</div>
-  @endif
+  {{-- Notif bar error --}}
+  <div class="error-box @if($errors->any() || session('error')) show @endif" id="errorBox">
+    <span class="error-icon">⚠️</span>
+    <span id="errorMsg">
+      @if(session('error'))
+        {{ session('error') }}
+      @elseif($errors->any())
+        {{ $errors->first() }}
+      @endif
+    </span>
+  </div>
 
-  <form method="POST" action="{{ route('login.post') }}">
+  <form method="POST" action="{{ route('login.post') }}" onsubmit="return validateForm()">
     @csrf
     <div class="field-group">
       <label>Email</label>
-      <input type="email" name="email" placeholder="Masukan Email Anda" value="{{ old('email') }}" required autofocus />
+      <input type="email" name="email" id="inputEmail" placeholder="Masukan Email Anda" value="{{ old('email') }}" autofocus />
     </div>
     <div class="field-group">
       <label>Password</label>
-      <input type="password" name="password" placeholder="Masukan Password Anda" required />
+      <input type="password" name="password" id="inputPassword" placeholder="Masukan Password Anda" />
     </div>
     <button type="submit" class="btn-login">Masuk →</button>
   </form>
@@ -73,19 +94,63 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    document.getElementById('errorMsg').textContent = msg;
+    box.classList.remove('show');
+    void box.offsetWidth; // restart animasi
+    box.classList.add('show');
+  }
+
+  function validateForm() {
+    const email    = document.getElementById('inputEmail').value.trim();
+    const password = document.getElementById('inputPassword').value.trim();
+    const emailEl  = document.getElementById('inputEmail');
+    const passEl   = document.getElementById('inputPassword');
+
+    // Reset
+    emailEl.classList.remove('input-error');
+    passEl.classList.remove('input-error');
+
+    if (!email && !password) {
+      showError('Email dan password tidak boleh kosong.');
+      emailEl.classList.add('input-error');
+      passEl.classList.add('input-error');
+      emailEl.focus();
+      return false;
+    }
+    if (!email) {
+      showError('Email tidak boleh kosong.');
+      emailEl.classList.add('input-error');
+      emailEl.focus();
+      return false;
+    }
+    if (!password) {
+      showError('Password tidak boleh kosong.');
+      passEl.classList.add('input-error');
+      passEl.focus();
+      return false;
+    }
+
+    return true;
+  }
+
+  // Hilangkan border merah saat user mulai mengetik
+  document.getElementById('inputEmail').addEventListener('input', function() {
+    this.classList.remove('input-error');
+  });
+  document.getElementById('inputPassword').addEventListener('input', function() {
+    this.classList.remove('input-error');
+  });
+
+  // Toast logout
   @if(session('logout_success'))
   Swal.mixin({
     toast: true, position: 'top-end',
     showConfirmButton: false, timer: 3000, timerProgressBar: true,
-    width: '320px',
-    customClass: { popup: 'swal-toast-login' },
+    width: '320px', customClass: { popup: 'swal-toast-login' },
   }).fire({ title: 'Berhasil Logout', text: 'Sampai jumpa lagi! 👋', icon: 'success' });
   @endif
 </script>
-<style>
-  .swal-toast-login { font-family: 'DM Sans', sans-serif !important; border-radius: 10px !important; font-size: 13px !important; }
-  .swal-toast-login .swal2-title { font-size: 14px !important; font-weight: 600 !important; }
-  .swal-toast-login .swal2-html-container { font-size: 12px !important; margin: 0 !important; }
-</style>
 </body>
 </html>

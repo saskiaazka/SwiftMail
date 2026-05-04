@@ -11,13 +11,7 @@ class AdminMiddleware
     public function handle(Request $request, Closure $next)
     {
         if (!Auth::check()) {
-            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
-        }
-
-        // Pastikan email yang login adalah MAIL_FROM_ADDRESS
-        if (Auth::user()->email !== config('mail.from.address')) {
-            Auth::logout();
-            return redirect()->route('login')->with('error', 'Akun Anda tidak diizinkan.');
+            return redirect()->route('login');
         }
 
         $response = $next($request);
